@@ -18,3 +18,7 @@ earthengine-api>=1.0.0
 mospi-esankhyiki>=0.2.0
 apscheduler>=3.10.0
 tenacity>=9.0.0
+geopandas>=1.0.0
+shapely>=2.0.0
+rasterio>=1.4.0
+pyproj>=3.6.0

@@ -249,3 +249,188 @@ export interface ObservationsListResponse {
   offset: number;
   db_connected: boolean;
 }
+
+export interface GeoHierarchyItem {
+  id: string | null;
+  code: string;
+  name: string;
+  normalized_name: string | null;
+  level: string;
+  parent_code: string | null;
+  country_code: string | null;
+  state_code: string | null;
+  district_code: string | null;
+  area_sq_km: number | null;
+  centroid: number[] | null;
+  boundary_source: string | null;
+  boundary_vintage: string | null;
+  boundary_version: string | null;
+}
+
+export interface GeographyListResponse {
+  items: GeoHierarchyItem[];
+  total: number;
+  db_connected: boolean;
+}
+
+export interface BoundaryFeatureProperties {
+  code: string;
+  name: string;
+  normalized_name?: string;
+  level: string;
+  parent_code?: string | null;
+  country_code?: string | null;
+  state_code?: string | null;
+  district_code?: string | null;
+  area_sq_km?: number | null;
+  centroid?: number[] | null;
+  boundary_source?: string | null;
+  boundary_vintage?: string | null;
+  boundary_version?: string | null;
+}
+
+export interface BoundaryGeoJsonFeature {
+  type: "Feature";
+  properties: BoundaryFeatureProperties;
+  geometry: {
+    type: "MultiPolygon" | "Polygon";
+    coordinates: number[][][][] | number[][][];
+  };
+}
+
+export interface BoundaryCollectionResponse {
+  type: "FeatureCollection";
+  metadata: Record<string, unknown>;
+  features: BoundaryGeoJsonFeature[];
+  db_connected: boolean;
+}
+
+export interface GeographyCoverageResponse {
+  countries: number;
+  states: number;
+  districts: number;
+  tamil_nadu_districts: number;
+  boundary_vintage: string | null;
+  boundary_source: string | null;
+  db_connected: boolean;
+}
+
+export interface GeospatialRunRead {
+  id: string;
+  processing_type: string;
+  source_dataset: string;
+  boundary_version: string | null;
+  start_period: string | null;
+  end_period: string | null;
+  status: string;
+  metrics: Record<string, unknown>;
+  error_details: string | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface GeospatialRunsResponse {
+  items: GeospatialRunRead[];
+  total: number;
+  db_connected: boolean;
+}
+
+export interface FeatureDefinitionRead {
+  feature_code: string;
+  name: string;
+  description: string;
+  source_dataset: string;
+  source_indicator: string | null;
+  unit: string;
+  spatial_resolution: string;
+  temporal_resolution: string;
+  aggregation_method: string;
+  transformation: string;
+  version: string;
+  is_active: boolean;
+  configuration: Record<string, unknown>;
+}
+
+export interface FeatureObservationRead {
+  id: string;
+  feature_code: string;
+  geo_code: string;
+  geo_name: string;
+  geo_type: string;
+  period_start: string;
+  period_end: string;
+  original_frequency: string;
+  aligned_period: string;
+  alignment_method: string;
+  alignment_version: string;
+  availability_status: string;
+  value: number | null;
+  unit: string;
+  quality_status: string;
+  coverage_percentage: number | null;
+  feature_version: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface FeatureObservationsListResponse {
+  items: FeatureObservationRead[];
+  total: number;
+  limit: number;
+  offset: number;
+  db_connected: boolean;
+}
+
+export interface FeatureQualityCheckRead {
+  check_name: string;
+  status: string;
+  severity: string;
+  actual_value: string | null;
+  expected_value: string | null;
+  message: string | null;
+}
+
+export interface FeatureLineageResponse {
+  feature_observation_id: string;
+  feature_code: string;
+  geo_code: string;
+  period_start: string;
+  period_end: string;
+  lineage: {
+    source_dataset?: string | null;
+    source_observation_ids?: string[];
+    source_file_hashes?: string[];
+    geospatial_run_id?: string | null;
+    boundary_version?: string | null;
+    transformation_steps?: string[];
+    transformation_version?: string | null;
+  };
+  quality_checks: FeatureQualityCheckRead[];
+}
+
+export interface FeatureQualitySummaryBucket {
+  feature_code: string;
+  total: number;
+  PASS: number;
+  WARNING: number;
+  FAIL: number;
+}
+
+export interface FeatureQualitySummaryResponse {
+  total_observations: number;
+  pass_count: number;
+  warning_count: number;
+  fail_count: number;
+  not_evaluated_count: number;
+  by_feature: FeatureQualitySummaryBucket[];
+  db_connected: boolean;
+}
+
+export interface ViirsDistrictAggregatesResponse {
+  source: string;
+  status: string;
+  reason: string | null;
+  total_district_observations: number;
+  valid_observations: number;
+  items: FeatureObservationRead[];
+  db_connected: boolean;
+}

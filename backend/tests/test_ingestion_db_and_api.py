@@ -43,7 +43,9 @@ def _make_sqlite_session(tmp_path: Path) -> Session:
     orig_geo_indexes = set(geo_table.indexes)
     geo_table.indexes.clear()
     orig_boundary_type = geo_table.c.boundary.type
+    orig_centroid_type = geo_table.c.centroid.type
     geo_table.c.boundary.type = Text()
+    geo_table.c.centroid.type = Text()
 
     for tbl in target_tables:
         # Remove descending functional index expressions unsupported by SQLite CREATE INDEX
@@ -60,6 +62,7 @@ def _make_sqlite_session(tmp_path: Path) -> Session:
         Base.metadata.create_all(engine, tables=target_tables)
     finally:
         geo_table.c.boundary.type = orig_boundary_type
+        geo_table.c.centroid.type = orig_centroid_type
         geo_table.indexes.update(orig_geo_indexes)
         for tbl, bad_idx in saved_indexes:
             tbl.indexes.update(bad_idx)

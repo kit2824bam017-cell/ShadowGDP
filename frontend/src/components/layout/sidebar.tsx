@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   BookOpen,
   Gauge,
+  Layers,
   LayoutDashboard,
   Map,
   Radio,
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/dashboard": LayoutDashboard,
   "/map": Map,
+  "/geospatial-intelligence": Layers,
   "/indicators": Activity,
   "/nowcasting": Gauge,
   "/forecasting": TrendingUp,

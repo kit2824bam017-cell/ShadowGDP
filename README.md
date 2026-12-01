@@ -178,6 +178,15 @@ Open `http://localhost:3000` in your browser.
 | `GET` | `/api/v1/observations` | Paginated, filterable normalized observations |
 | `GET` | `/api/v1/data-quality/summary` | Validation summary (`accepted`, `quarantined`, `rejected`, `duplicates`) |
 | `GET` | `/api/v1/data-coverage` | Observed date ranges & geographic coverage per dataset |
+| `GET` | `/api/v1/geography/districts` | Administrative districts (filterable by `state_code` and `search`) |
+| `GET` | `/api/v1/geography/boundaries` | GeoJSON FeatureCollection for interactive spatial intelligence |
+| `GET` | `/api/v1/geography/coverage` | Country/state/district boundary coverage & vintage metadata |
+| `GET` | `/api/v1/geospatial/runs` | Geospatial & feature processing audit history |
+| `GET` | `/api/v1/geospatial/viirs/coverage` | VIIRS Earth Engine availability & district extraction summary |
+| `GET` | `/api/v1/features` | Registered feature definitions (`FEATURE_REGISTRY` v1.0.0) |
+| `GET` | `/api/v1/features/observations` | Filterable engineered features (`feature_code`, `geo_type`, `frequency`, `quality_status`) |
+| `GET` | `/api/v1/features/lineage/{observation_id}` | Full feature provenance, transformation steps & quality check details |
+| `GET` | `/api/v1/features/quality/summary` | Aggregate `PASS` / `WARNING` / `FAIL` quality counts per feature |
 
 ---
 
@@ -202,7 +211,39 @@ Open `http://localhost:3000` in your browser.
 .\backend\.venv\Scripts\python.exe -m data_engine.cli.main scheduler
 ```
 
-Dataset specifications and known source limitations are documented under [docs/datasets/](file:///c:/Users/abila/OneDrive/Desktop/ShadowGDP/docs/datasets/nasa_viirs.md) and [docs/data_dictionary.md](file:///c:/Users/abila/OneDrive/Desktop/ShadowGDP/docs/data_dictionary.md).
+Dataset specifications and known source limitations are documented under [docs/datasets/nasa_viirs.md](docs/datasets/nasa_viirs.md) and [docs/data_dictionary.md](docs/data_dictionary.md).
+
+---
+
+## Running Milestone 3 Geospatial & Feature Engineering CLI
+
+**Windows PowerShell:**
+```powershell
+# Import authoritative India/Tamil Nadu administrative boundaries from geoBoundaries
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main geography import-boundaries --no-db
+
+# Validate imported polygons, projected EPSG:6933 areas, and vintage metadata
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main geography validate-boundaries
+
+# Process NASA VIIRS rasters into Tamil Nadu district aggregates (requires GEE auth)
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main geospatial process-viirs --start-date 2026-10-01 --end-date 2026-10-31 --no-db
+
+# Build, validate, and report engineered economic features (CEA, Ports, MoSPI)
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main features build --region TN --no-db
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main features validate
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main features report --region TN
+```
+
+### Milestone 3 Architecture & Methodology Docs
+
+- [docs/geospatial_architecture.md](docs/geospatial_architecture.md)
+- [docs/boundary_data_sources.md](docs/boundary_data_sources.md)
+- [docs/viirs_processing_methodology.md](docs/viirs_processing_methodology.md)
+- [docs/temporal_alignment.md](docs/temporal_alignment.md)
+- [docs/feature_engineering.md](docs/feature_engineering.md)
+- [docs/feature_dictionary.md](docs/feature_dictionary.md)
+- [docs/feature_lineage.md](docs/feature_lineage.md)
+- [docs/geospatial_data_quality.md](docs/geospatial_data_quality.md)
 
 ---
 

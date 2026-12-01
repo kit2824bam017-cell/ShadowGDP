@@ -8,16 +8,63 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS geo_units (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
+    normalized_name VARCHAR(255),
     code VARCHAR(64) NOT NULL UNIQUE,
     geo_type VARCHAR(64) NOT NULL,
+    level VARCHAR(32),
     parent_id UUID REFERENCES geo_units(id) ON DELETE SET NULL,
+    country_code VARCHAR(16),
+    state_code VARCHAR(32),
+    district_code VARCHAR(64),
     boundary geometry(MultiPolygon, 4326),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    area_sq_km DOUBLE PRECISION,
+    centroid geometry(Point, 4326),
+    boundary_source VARCHAR(255),
+    boundary_vintage VARCHAR(64),
+    boundary_version VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_geo_units_parent_level_name_vintage UNIQUE (parent_id, geo_type, normalized_name, boundary_vintage)
 );
 
 CREATE INDEX IF NOT EXISTS ix_geo_units_geo_type ON geo_units (geo_type);
 CREATE INDEX IF NOT EXISTS ix_geo_units_parent_id ON geo_units (parent_id);
+CREATE INDEX IF NOT EXISTS ix_geo_units_normalized_name ON geo_units (normalized_name);
+CREATE INDEX IF NOT EXISTS ix_geo_units_level ON geo_units (level);
+CREATE INDEX IF NOT EXISTS ix_geo_units_state_code ON geo_units (state_code);
 CREATE INDEX IF NOT EXISTS ix_geo_units_boundary ON geo_units USING GIST (boundary);
+CREATE INDEX IF NOT EXISTS ix_geo_units_centroid ON geo_units USING GIST (centroid);
+
+CREATE TABLE IF NOT EXISTS boundary_datasets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_name VARCHAR(255) NOT NULL,
+    dataset_name VARCHAR(255) NOT NULL,
+    version VARCHAR(64) NOT NULL,
+    vintage VARCHAR(64) NOT NULL,
+    source_url TEXT,
+    license TEXT,
+    checksum VARCHAR(64) NOT NULL,
+    imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    CONSTRAINT uq_boundary_dataset_ver UNIQUE (dataset_name, version, checksum)
+);
+
+CREATE TABLE IF NOT EXISTS geospatial_processing_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    processing_type VARCHAR(64) NOT NULL,
+    source_dataset VARCHAR(128) NOT NULL,
+    boundary_version VARCHAR(64),
+    start_period DATE,
+    end_period DATE,
+    status VARCHAR(32) NOT NULL,
+    configuration JSONB NOT NULL DEFAULT '{}'::jsonb,
+    metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+    error_details TEXT,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS ix_geospatial_runs_type_started ON geospatial_processing_runs (processing_type, started_at DESC);
 
 -- 2. Data Sources Registry
 CREATE TABLE IF NOT EXISTS data_sources (
@@ -204,3 +251,83 @@ CREATE TABLE IF NOT EXISTS estimates (
 
 CREATE INDEX IF NOT EXISTS ix_estimates_geo_metric_period ON estimates (geo_id, metric, reference_period);
 CREATE INDEX IF NOT EXISTS ix_estimates_model_id ON estimates (model_id);
+
+-- 7. Milestone 3 Feature Registry, Observations, Lineage & Quality
+CREATE TABLE IF NOT EXISTS feature_definitions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    feature_code VARCHAR(128) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    source_dataset VARCHAR(128) NOT NULL,
+    source_indicator VARCHAR(128),
+    unit VARCHAR(64) NOT NULL,
+    spatial_resolution VARCHAR(64) NOT NULL,
+    temporal_resolution VARCHAR(64) NOT NULL,
+    aggregation_method VARCHAR(128) NOT NULL,
+    transformation VARCHAR(128) NOT NULL,
+    version VARCHAR(32) NOT NULL,
+    configuration JSONB NOT NULL DEFAULT '{}'::jsonb,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_feature_def_code_ver UNIQUE (feature_code, version)
+);
+
+CREATE INDEX IF NOT EXISTS ix_feature_definitions_code ON feature_definitions (feature_code);
+
+CREATE TABLE IF NOT EXISTS feature_observations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    feature_definition_id UUID NOT NULL REFERENCES feature_definitions(id) ON DELETE CASCADE,
+    geo_unit_id UUID NOT NULL REFERENCES geo_units(id) ON DELETE CASCADE,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    original_frequency VARCHAR(32) NOT NULL,
+    aligned_period VARCHAR(32) NOT NULL,
+    alignment_method VARCHAR(64) NOT NULL,
+    alignment_version VARCHAR(32) NOT NULL,
+    availability_status VARCHAR(32) NOT NULL,
+    value DOUBLE PRECISION,
+    unit VARCHAR(64) NOT NULL,
+    quality_status VARCHAR(32) NOT NULL,
+    coverage_percentage DOUBLE PRECISION,
+    processing_run_id UUID REFERENCES geospatial_processing_runs(id) ON DELETE SET NULL,
+    feature_version VARCHAR(32) NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_feature_obs_version UNIQUE (feature_definition_id, geo_unit_id, period_start, period_end, feature_version)
+);
+
+CREATE INDEX IF NOT EXISTS ix_feature_obs_geo_period ON feature_observations (geo_unit_id, period_start, period_end);
+CREATE INDEX IF NOT EXISTS ix_feature_obs_def_period ON feature_observations (feature_definition_id, period_start);
+CREATE INDEX IF NOT EXISTS ix_feature_obs_quality_status ON feature_observations (quality_status);
+
+CREATE TABLE IF NOT EXISTS feature_lineage (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    feature_observation_id UUID NOT NULL REFERENCES feature_observations(id) ON DELETE CASCADE,
+    source_observation_id UUID REFERENCES observations(id) ON DELETE SET NULL,
+    source_snapshot_id UUID REFERENCES source_snapshots(id) ON DELETE SET NULL,
+    transformation VARCHAR(128) NOT NULL,
+    transformation_version VARCHAR(32) NOT NULL,
+    input_quality_status VARCHAR(32),
+    output_quality_status VARCHAR(32),
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_feature_lineage_feature_obs ON feature_lineage (feature_observation_id);
+
+CREATE TABLE IF NOT EXISTS feature_quality_checks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    feature_observation_id UUID REFERENCES feature_observations(id) ON DELETE CASCADE,
+    geospatial_run_id UUID REFERENCES geospatial_processing_runs(id) ON DELETE CASCADE,
+    geo_unit_id UUID REFERENCES geo_units(id) ON DELETE SET NULL,
+    check_name VARCHAR(128) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    severity VARCHAR(32) NOT NULL,
+    actual_value TEXT,
+    expected_value TEXT,
+    message TEXT,
+    checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_feature_quality_status ON feature_quality_checks (status);
+CREATE INDEX IF NOT EXISTS ix_feature_quality_geo ON feature_quality_checks (geo_unit_id);

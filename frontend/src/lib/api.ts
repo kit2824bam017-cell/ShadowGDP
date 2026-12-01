@@ -1,8 +1,17 @@
 import type {
   ApiErrorEnvelope,
+  BoundaryCollectionResponse,
   DataCoverageResponse,
   DataQualitySummaryResponse,
   DataSourcesListResponse,
+  FeatureDefinitionRead,
+  FeatureLineageResponse,
+  FeatureObservationsListResponse,
+  FeatureQualityCheckRead,
+  FeatureQualitySummaryResponse,
+  GeographyCoverageResponse,
+  GeographyListResponse,
+  GeospatialRunsResponse,
   HealthResponse,
   IngestionJobAcceptedResponse,
   IngestionRunsResponse,
@@ -10,6 +19,7 @@ import type {
   RegionsResponse,
   SystemComponentsResponse,
   SystemStatusResponse,
+  ViirsDistrictAggregatesResponse,
 } from "@/types/api";
 
 export const API_BASE_URL =
@@ -146,4 +156,83 @@ export const shadowGdpApi = {
       `/api/v1/ingestion/runs/${encodeURIComponent(runId)}/retry`,
       { method: "POST" }
     ),
+  getGeographyDistricts: (params: {
+    state_code?: string;
+    search?: string;
+  } = {}): Promise<GeographyListResponse> => {
+    const search = new URLSearchParams();
+    if (params.state_code) search.set("state_code", params.state_code);
+    if (params.search) search.set("search", params.search);
+    const qs = search.toString();
+    return requestJson<GeographyListResponse>(
+      `/api/v1/geography/districts${qs ? `?${qs}` : ""}`
+    );
+  },
+  getGeographyBoundaries: (params: {
+    level?: string;
+    state_code?: string;
+  } = {}): Promise<BoundaryCollectionResponse> => {
+    const search = new URLSearchParams();
+    if (params.level) search.set("level", params.level);
+    if (params.state_code) search.set("state_code", params.state_code);
+    const qs = search.toString();
+    return requestJson<BoundaryCollectionResponse>(
+      `/api/v1/geography/boundaries${qs ? `?${qs}` : ""}`
+    );
+  },
+  getGeographyCoverage: (): Promise<GeographyCoverageResponse> =>
+    requestJson<GeographyCoverageResponse>("/api/v1/geography/coverage"),
+  getGeospatialRuns: (limit = 25): Promise<GeospatialRunsResponse> =>
+    requestJson<GeospatialRunsResponse>(`/api/v1/geospatial/runs?limit=${limit}`),
+  getViirsDistrictAggregates: (
+    limit = 100
+  ): Promise<ViirsDistrictAggregatesResponse> =>
+    requestJson<ViirsDistrictAggregatesResponse>(
+      `/api/v1/geospatial/viirs/district-aggregates?limit=${limit}`
+    ),
+  getFeatureDefinitions: (): Promise<FeatureDefinitionRead[]> =>
+    requestJson<FeatureDefinitionRead[]>("/api/v1/features"),
+  getFeatureObservations: (params: {
+    feature_code?: string;
+    geo_code?: string;
+    geo_type?: string;
+    frequency?: string;
+    quality_status?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<FeatureObservationsListResponse> => {
+    const search = new URLSearchParams();
+    if (params.feature_code) search.set("feature_code", params.feature_code);
+    if (params.geo_code) search.set("geo_code", params.geo_code);
+    if (params.geo_type) search.set("geo_type", params.geo_type);
+    if (params.frequency) search.set("frequency", params.frequency);
+    if (params.quality_status) search.set("quality_status", params.quality_status);
+    search.set("limit", String(params.limit ?? 50));
+    search.set("offset", String(params.offset ?? 0));
+    return requestJson<FeatureObservationsListResponse>(
+      `/api/v1/features/observations?${search.toString()}`
+    );
+  },
+  getFeatureLineage: (
+    observationId: string
+  ): Promise<FeatureLineageResponse> =>
+    requestJson<FeatureLineageResponse>(
+      `/api/v1/features/lineage/${encodeURIComponent(observationId)}`
+    ),
+  getFeatureQualitySummary: (): Promise<FeatureQualitySummaryResponse> =>
+    requestJson<FeatureQualitySummaryResponse>(
+      "/api/v1/features/quality/summary"
+    ),
+  getFeatureQualityChecks: (params: {
+    feature_code?: string;
+    geo_code?: string;
+  } = {}): Promise<FeatureQualityCheckRead[]> => {
+    const search = new URLSearchParams();
+    if (params.feature_code) search.set("feature_code", params.feature_code);
+    if (params.geo_code) search.set("geo_code", params.geo_code);
+    const qs = search.toString();
+    return requestJson<FeatureQualityCheckRead[]>(
+      `/api/v1/features/quality/checks${qs ? `?${qs}` : ""}`
+    );
+  },
 };

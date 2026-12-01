@@ -19,6 +19,12 @@ export const NAV_ITEMS: NavItem[] = [
     milestone: "M3",
   },
   {
+    label: "Geospatial Intelligence",
+    href: "/geospatial-intelligence",
+    description: "Boundaries, VIIRS & engineered features",
+    milestone: "M3",
+  },
+  {
     label: "Indicators",
     href: "/indicators",
     description: "VIIRS lights, electricity, shipping & IIP",

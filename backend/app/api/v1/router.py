@@ -3,6 +3,9 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     data_quality,
     data_sources,
+    features,
+    geography,
+    geospatial,
     health,
     ingestion,
     observations,
@@ -18,3 +21,6 @@ api_v1_router.include_router(data_sources.router)
 api_v1_router.include_router(ingestion.router)
 api_v1_router.include_router(observations.router)
 api_v1_router.include_router(data_quality.router)
+api_v1_router.include_router(geography.router)
+api_v1_router.include_router(geospatial.router)
+api_v1_router.include_router(features.router)
