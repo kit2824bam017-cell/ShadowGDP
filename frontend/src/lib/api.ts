@@ -1,6 +1,12 @@
 import type {
   ApiErrorEnvelope,
+  DataCoverageResponse,
+  DataQualitySummaryResponse,
+  DataSourcesListResponse,
   HealthResponse,
+  IngestionJobAcceptedResponse,
+  IngestionRunsResponse,
+  ObservationsListResponse,
   RegionsResponse,
   SystemComponentsResponse,
   SystemStatusResponse,
@@ -87,4 +93,57 @@ export const shadowGdpApi = {
     const query = geoType ? `?geo_type=${encodeURIComponent(geoType)}` : "";
     return requestJson<RegionsResponse>(`/api/v1/regions${query}`);
   },
+  getDataSources: (): Promise<DataSourcesListResponse> =>
+    requestJson<DataSourcesListResponse>("/api/v1/data-sources"),
+  getIngestionRuns: (limit = 25): Promise<IngestionRunsResponse> =>
+    requestJson<IngestionRunsResponse>(`/api/v1/ingestion/runs?limit=${limit}`),
+  getDataQualitySummary: (): Promise<DataQualitySummaryResponse> =>
+    requestJson<DataQualitySummaryResponse>("/api/v1/data-quality/summary"),
+  getDataCoverage: (): Promise<DataCoverageResponse> =>
+    requestJson<DataCoverageResponse>("/api/v1/data-coverage"),
+  getObservations: (params: {
+    source?: string;
+    limit?: number;
+  } = {}): Promise<ObservationsListResponse> => {
+    const search = new URLSearchParams();
+    if (params.source) search.set("source", params.source);
+    search.set("limit", String(params.limit ?? 20));
+    return requestJson<ObservationsListResponse>(
+      `/api/v1/observations?${search.toString()}`
+    );
+  },
+  triggerIngestionRun: (
+    sourceCode: string,
+    payload: { dataset_code?: string; limit?: number } = {}
+  ): Promise<IngestionJobAcceptedResponse> =>
+    requestJson<IngestionJobAcceptedResponse>(
+      `/api/v1/ingestion/${encodeURIComponent(sourceCode)}/run`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    ),
+  triggerBackfill: (
+    sourceCode: string,
+    payload: {
+      start_date: string;
+      end_date: string;
+      dataset_code?: string;
+      confirm_backfill: boolean;
+    }
+  ): Promise<IngestionJobAcceptedResponse> =>
+    requestJson<IngestionJobAcceptedResponse>(
+      `/api/v1/ingestion/${encodeURIComponent(sourceCode)}/backfill`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    ),
+  retryIngestionRun: (runId: string): Promise<IngestionJobAcceptedResponse> =>
+    requestJson<IngestionJobAcceptedResponse>(
+      `/api/v1/ingestion/runs/${encodeURIComponent(runId)}/retry`,
+      { method: "POST" }
+    ),
 };

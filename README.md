@@ -4,8 +4,8 @@
 
 SHADOWGDP estimates regional economic activity using satellite observations, electricity statistics, port cargo activity, industrial indicators, and official national accounts. Initial geographic focus is **India**, starting with a **Tamil Nadu** pilot architecture that generalizes cleanly to all Indian states, union territories, districts, and international regions.
 
-> **Current Status — Milestone 1 (Foundation):**
-> Core monorepo, PostgreSQL 16 + PostGIS 3.4 database schema and Alembic migrations, FastAPI v1 REST API, and Next.js research terminal UI are implemented and connected. Real data connectors, SEAI calculations, nowcasting, and ML pipelines are intentionally excluded until Milestones 2–6; no fabricated economic numbers are displayed.
+> **Current Status — Milestone 2 (Real-World Data Acquisition & Ingestion Engine):**
+> Milestone 1 foundation is preserved and extended with the `data_engine/` ingestion framework, Alembic migration `0002_milestone2_ingestion`, immutable raw storage (`storage/raw/`), data validation engine, CLI/scheduler, FastAPI ingestion/observation/data-quality endpoints, and live **Data Observatory** (`/data-observatory`). SEAI, GDP/GVA nowcasting, and predictive ML pipelines remain deferred to Milestones 4–6.
 
 ---
 
@@ -170,6 +170,39 @@ Open `http://localhost:3000` in your browser.
 | `GET` | `/api/v1/system/status` | Live backend status, real PostgreSQL/PostGIS probe, module readiness, runtime events |
 | `GET` | `/api/v1/system/components` | Monorepo subsystem inventory |
 | `GET` | `/api/v1/regions` | Registered `geo_units` (returns empty unseeded state in Milestone 1, or HTTP `503` if DB is offline) |
+| `GET` | `/api/v1/data-sources` | List all 4 external providers, access status, latest period, accepted count |
+| `GET` | `/api/v1/data-sources/{source_id}` | Dataset breakdown & recent raw snapshots for a source |
+| `GET` | `/api/v1/ingestion/runs` | Ingestion job audit history |
+| `POST` | `/api/v1/ingestion/{source_code}/run` | Enqueue non-blocking manual ingestion job (`202 Accepted`) |
+| `POST` | `/api/v1/ingestion/{source_code}/backfill` | Enqueue chunked historical backfill (`confirm_backfill=true` required) |
+| `GET` | `/api/v1/observations` | Paginated, filterable normalized observations |
+| `GET` | `/api/v1/data-quality/summary` | Validation summary (`accepted`, `quarantined`, `rejected`, `duplicates`) |
+| `GET` | `/api/v1/data-coverage` | Observed date ranges & geographic coverage per dataset |
+
+---
+
+## Running Milestone 2 Data Acquisition CLI & Scheduler
+
+**Windows PowerShell:**
+```powershell
+# List registered sources
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main list-sources
+
+# Run a connector against live official sources (omit --no-db when PostgreSQL is running)
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main run --source cea --dataset daily_generation_dgr2 --limit 1 --no-db
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main run --source mospi --dataset nas_gdp_gva --limit 1 --no-db
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main run --source ports --dataset major_ports_monthly_cargo --limit 1 --no-db
+
+# NASA VIIRS requires Google Earth Engine authentication first:
+.\backend\.venv\Scripts\earthengine.exe authenticate
+# Set EARTH_ENGINE_PROJECT in .env, then run:
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main run --source nasa_viirs --start-date 2026-10-01 --end-date 2026-10-31
+
+# Start standalone APScheduler worker
+.\backend\.venv\Scripts\python.exe -m data_engine.cli.main scheduler
+```
+
+Dataset specifications and known source limitations are documented under [docs/datasets/](file:///c:/Users/abila/OneDrive/Desktop/ShadowGDP/docs/datasets/nasa_viirs.md) and [docs/data_dictionary.md](file:///c:/Users/abila/OneDrive/Desktop/ShadowGDP/docs/data_dictionary.md).
 
 ---
 

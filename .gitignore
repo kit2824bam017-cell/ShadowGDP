@@ -35,6 +35,8 @@ storage/processed/*
 !storage/processed/.gitkeep
 storage/models/*
 !storage/models/.gitkeep
+storage/manifests/*
+storage/quarantine/*
 
 # Local data / notebooks checkpoints
 .ipynb_checkpoints/

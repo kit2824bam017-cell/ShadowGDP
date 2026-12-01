@@ -13,6 +13,8 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("POSTGRES_HOST", "127.0.0.1")
+os.environ.setdefault("DB_CONNECT_TIMEOUT", "1")
 
 from app.main import app  # noqa: E402
 from app.services.system_service import clear_system_events  # noqa: E402

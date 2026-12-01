@@ -115,3 +115,137 @@ export interface ApiErrorEnvelope {
   };
   detail?: string;
 }
+
+export interface DataSourceSummary {
+  source_code: string;
+  source_name: string;
+  provider: string;
+  source_type: string;
+  base_url: string;
+  access_method: string;
+  expected_frequency: string;
+  is_enabled: boolean;
+  connection_status: string;
+  last_successful_ingestion: string | null;
+  latest_reference_period: string | null;
+  accepted_observations: number;
+  quarantined_observations: number;
+  rejected_observations: number;
+  raw_file_count: number;
+  latest_run_status: string | null;
+  latest_run_id: string | null;
+  quality_status: string;
+  warnings_count: number;
+  datasets: string[];
+  description: string;
+  license_info: string;
+}
+
+export interface DataSourcesListResponse {
+  items: DataSourceSummary[];
+  total: number;
+  db_connected: boolean;
+  message: string;
+}
+
+export interface IngestionRunRead {
+  id: string;
+  source_code: string;
+  source_name: string;
+  dataset_code: string | null;
+  trigger_type: string;
+  status: string;
+  started_at: string;
+  completed_at: string | null;
+  records_discovered: number;
+  records_downloaded: number;
+  records_extracted: number;
+  records_accepted: number;
+  records_rejected: number;
+  records_quarantined: number;
+  duplicates_skipped: number;
+  warnings_count: number;
+  duration_seconds: number | null;
+  error_message: string | null;
+}
+
+export interface IngestionRunsResponse {
+  items: IngestionRunRead[];
+  total: number;
+  db_connected: boolean;
+}
+
+export interface IngestionJobAcceptedResponse {
+  job_id: string;
+  source_code: string;
+  trigger_type: string;
+  status: string;
+  message: string;
+}
+
+export interface DataQualitySourceBreakdown {
+  source_code: string;
+  accepted: number;
+  quarantined: number;
+  rejected: number;
+  duplicates: number;
+  warnings: number;
+}
+
+export interface DataQualitySummaryResponse {
+  total_accepted: number;
+  total_accepted_with_warnings: number;
+  total_quarantined: number;
+  total_rejected: number;
+  total_duplicates_skipped: number;
+  total_warnings: number;
+  by_source: DataQualitySourceBreakdown[];
+  db_connected: boolean;
+}
+
+export interface DataCoverageItem {
+  source_code: string;
+  dataset_code: string;
+  frequency: string;
+  first_available_period: string | null;
+  latest_available_period: string | null;
+  accepted_observations: number;
+  geographic_coverage: string[];
+  last_updated_at: string | null;
+}
+
+export interface DataCoverageResponse {
+  items: DataCoverageItem[];
+  db_connected: boolean;
+}
+
+export interface ObservationRead {
+  id: string;
+  source_code: string;
+  dataset_code: string;
+  geo_code: string;
+  geo_name: string;
+  geo_type: string;
+  metric: string;
+  original_metric: string | null;
+  period_start: string;
+  period_end: string;
+  period_frequency: string;
+  value: number | null;
+  original_value: number | null;
+  unit: string;
+  original_unit: string | null;
+  vintage: string;
+  revision_status: string;
+  quality_status: string;
+  is_derived: boolean;
+  dimension_key: string;
+}
+
+export interface ObservationsListResponse {
+  items: ObservationRead[];
+  total: number;
+  limit: number;
+  offset: number;
+  db_connected: boolean;
+}
